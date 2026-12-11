@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>함성 경마</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--turf:#1f7a3a;--turf2:#23873f;--dirt:#c98a4b;--ink:#10140f;--paper:#fffdf6;--accent:#ffd23f;--red:#e63946}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;background:#0f3d1e;color:var(--paper);overflow-x:clip}
+h1,h2,.big{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;letter-spacing:.5px}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;min-height:48px;padding:0 20px;cursor:pointer;background:var(--accent);color:var(--ink)}
+button.ghost{background:rgba(255,255,255,.12);color:var(--paper)}
+button:disabled{opacity:.4;cursor:default}
+input,select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:var(--paper);padding:0 10px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- HOST ---------- */
+#host{max-width:1400px;margin:0 auto;padding:16px max(2vw,12px) 40px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.top h1{margin:0;font-size:clamp(30px,4vw,48px);line-height:1;color:var(--accent);text-shadow:0 3px 0 #0a2a14}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.track{position:relative;border-radius:18px;overflow:hidden;background:repeating-linear-gradient(90deg,var(--turf) 0 60px,var(--turf2) 60px 120px);box-shadow:0 10px 0 #0a2a14,inset 0 0 0 6px #fff}
+.lane{position:relative;height:clamp(52px,8.2vh,84px);border-bottom:3px dashed rgba(255,255,255,.55);display:flex;align-items:center}
+.lane:last-child{border-bottom:0}
+.lane .tag{position:absolute;left:10px;z-index:2;display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.45);border-radius:10px;padding:4px 10px 4px 4px;max-width:30%}
+.lane .no{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:700;color:#fff;flex:none;text-shadow:0 1px 2px #000}
+.lane .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:15px}
+.lane .st{font-size:12px;opacity:.75;white-space:nowrap}
+.lane .meter{position:absolute;left:0;bottom:0;height:5px;background:var(--accent);width:0;transition:width .1s}
+.runner{position:absolute;left:0;width:clamp(64px,8vw,104px);transform:translateX(0);z-index:3;will-change:transform}
+.runner svg{width:100%;height:auto;display:block;filter:drop-shadow(0 4px 2px rgba(0,0,0,.35))}
+.runner.go svg{animation:gallop var(--sp,.4s) steps(2) infinite}
+@keyframes gallop{50%{transform:translateY(-6px) rotate(-3deg)}}
+.finish{position:absolute;top:0;bottom:0;right:4%;width:18px;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/18px 18px;z-index:1}
+.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:16px;margin-top:22px}
+.panel{background:rgba(0,0,0,.25);border-radius:16px;padding:16px}
+.panel h2{margin:0 0 10px;font-size:22px}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.trow{display:flex;gap:6px;align-items:center}
+.trow input[type=text]{flex:1}
+.trow input[type=range]{width:70px;padding:0}
+.join{text-align:center}
+#qr{background:#fff;padding:10px;border-radius:12px;display:inline-block;margin:6px 0}
+#qr img,#qr canvas{display:block;width:200px;height:200px}
+.url{font-size:13px;word-break:break-all;opacity:.85}
+.code{font-size:28px;color:var(--accent)}
+.note{font-size:13px;opacity:.75}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(5,25,12,.7);z-index:20}
+.overlay .big{font-size:clamp(90px,22vw,260px);color:var(--accent);text-shadow:0 8px 0 #0a2a14;animation:pop .9s ease-out}
+@keyframes pop{from{transform:scale(1.8);opacity:0}to{transform:scale(1);opacity:1}}
+.podium{background:var(--paper);color:var(--ink);border-radius:22px;padding:28px clamp(18px,4vw,48px);min-width:min(92vw,520px);box-shadow:0 14px 0 #0a2a14}
+.podium h2{margin:0 0 14px;font-size:40px;text-align:center}
+.podium ol{margin:0 0 18px;padding:0;list-style:none}
+.podium li{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #0001;font-size:20px}
+.podium li b{font-family:"Black Han Sans";font-weight:400;width:56px;font-size:26px}
+.podium li .t{margin-left:auto;font-variant-numeric:tabular-nums;opacity:.7;white-space:nowrap}
+@media(max-width:800px){.side{grid-template-columns:1fr}.lane .tag{max-width:44%}}
+
+/* ---------- PLAYER ---------- */
+#player{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 18px;text-align:center;background:radial-gradient(circle at 50% 30%,#2a9a4d,#0f3d1e 70%)}
+#player h1{margin:0;font-size:40px;color:var(--accent)}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(100%,420px)}
+.pick button{color:#fff;text-shadow:0 1px 2px #000;min-height:64px}
+.pick button:disabled{opacity:.3}
+.me{display:flex;align-items:center;gap:12px;font-size:26px;font-weight:700}
+.me .no{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;color:#fff}
+.bigmeter{width:min(78vw,320px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--accent) calc(var(--lv,0)*1turn),rgba(255,255,255,.12) 0)}
+.bigmeter::after{content:"";position:absolute;inset:16px;border-radius:50%;background:#0f3d1e}
+.bigmeter span{position:relative;z-index:1;font-family:"Black Han Sans";font-size:60px}
+#pmsg{font-size:22px;font-weight:700;min-height:1.5em}
+</style>
+</head>
+<body>
+
+<!-- ===== HOST SCREEN ===== -->
+<div id="host" class="hide">
+  <div class="top">
+    <h1>함성 경마</h1>
+    <div class="ctrl">
+      <label class="note">경주 길이
+        <select id="len"><option value="10">짧게 (약 10초)</option><option value="15" selected>보통 (약 15초)</option><option value="25">길게 (약 25초)</option></select>
+      </label>
+      <button id="start">출발!</button>
+      <button id="reset" class="ghost">다시 세팅</button>
+    </div>
+  </div>
+  <div class="track" id="track"><div class="finish"></div></div>
+
+  <div class="side">
+    <div class="panel">
+      <h2>팀 설정</h2>
+      <div class="ctrl" style="margin-bottom:10px">
+        <label>팀 수 <select id="cnt"></select></label>
+        <button id="localMic" class="ghost">이 기기 마이크로 1번 말 테스트</button>
+      </div>
+      <div class="teams" id="teams"></div>
+      <p class="note">슬라이더 = 팀별 감도 보정(마이크 약한 폰은 올려주세요). 폰 없이 테스트: 키보드 숫자 1~0을 누르고 있으면 해당 말이 달립니다.</p>
+    </div>
+    <div class="panel join">
+      <h2>QR로 팀 접속</h2>
+      <div id="qr"></div>
+      <div>방 코드 <span class="code" id="code">…</span></div>
+      <div class="url" id="url"></div>
+      <p class="note" id="netmsg">연결 준비 중…</p>
+    </div>
+  </div>
+</div>
+<div id="ov" class="overlay hide"></div>
+
+<!-- ===== PLAYER SCREEN ===== -->
+<div id="player" class="hide">
+  <h1>함성 경마</h1>
+  <div id="pstep1">
+    <p id="pconn">방에 연결 중…</p>
+    <div class="pick" id="pick"></div>
+  </div>
+  <div id="pstep2" class="hide" style="display:flex;flex-direction:column;align-items:center;gap:18px">
+    <div class="me"><div class="no" id="meNo"></div><span id="meName"></span></div>
+    <div class="bigmeter" id="bm"><span id="bmv">0</span></div>
+    <div id="pmsg">마이크 켜기를 눌러주세요</div>
+    <button id="micBtn">🎤 마이크 켜기</button>
+    <p class="note">폰을 입 앞 5~10cm에 대고 외치세요.<br>화면을 끄면 연결이 끊어져요.</p>
+  </div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const COLORS=['#e63946','#1d6fe0','#f4a300','#8e44ad','#13a35a','#ff6fb5','#00b8c4','#6b4f2a','#3b3b3b','#ff7a1a'];
+const PREFIX='drb-hamsung-race-';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const horse=c=>`<svg viewBox="0 0 120 80"><g fill="${c}" stroke="#1a1a1a" stroke-width="2.5" stroke-linejoin="round">
+<path d="M28 34c6-10 30-12 46-8l10-14c4-6 14-8 20-2l8 8-6 6-8-4-8 18c2 8 0 14-6 18H38c-8 0-14-6-16-14z"/>
+<path d="M36 54l-12 18M44 56l2 20M76 56l14 16M82 52l4 22" stroke-width="6" stroke-linecap="round" fill="none" stroke="${c}"/>
+<path d="M28 36c-10-2-18 4-20 14" fill="none" stroke-width="5" stroke-linecap="round"/></g>
+<rect x="44" y="30" width="22" height="18" rx="3" fill="#fff" stroke="#1a1a1a" stroke-width="2"/>
+<circle cx="102" cy="16" r="2.4" fill="#111"/></svg>`;
+
+/* ---------- mic level (shared) ---------- */
+async function openMic(onLevel){
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const ac=new (window.AudioContext||window.webkitAudioContext)();await ac.resume();
+  const an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(stream).connect(an);
+  const buf=new Float32Array(an.fftSize);let floor=null,samples=[],t0=performance.now();
+  setInterval(()=>{
+    an.getFloatTimeDomainData(buf);let s=0;for(const x of buf)s+=x*x;
+    const db=20*Math.log10(Math.sqrt(s/buf.length)+1e-8);
+    if(floor===null){samples.push(db);if(performance.now()-t0>1500){floor=samples.reduce((a,b)=>a+b)/samples.length;}onLevel(0,true);return;}
+    // 바닥소음 +8dB부터 +38dB까지를 0~1로
+    onLevel(Math.max(0,Math.min(1,(db-floor-8)/30)),false);
+  },80);
+}
+
+const hashJoin=(location.hash.match(/join-([a-z0-9]+)/i)||[])[1];
+if(hashJoin) player(hashJoin); else host();
+
+/* =================== HOST =================== */
+function host(){
+  $('host').classList.remove('hide');
+  let teams=[],phase='lobby',startAt=0,raceSec=15,finishOrder=[],keys=new Set(),localLv=0,localOn=false;
+  for(let i=2;i<=10;i++)$('cnt').insertAdjacentHTML('beforeend',`<option ${i==10?'selected':''}>${i}</option>`);
+  const mk=n=>{const old=teams;teams=Array.from({length:n},(_,i)=>old[i]||{name:`${i+1}팀`,color:COLORS[i],sens:1,lv:0,seen:0,conn:null,pos:0,fin:0});render();};
+  function render(){
+    $('track').innerHTML='<div class="finish"></div>'+teams.map((t,i)=>`<div class="lane"><div class="tag"><div class="no" style="background:${t.color}">${i+1}</div><div><div class="nm" id="nm${i}">${esc(t.name)}</div><div class="st" id="st${i}"></div></div></div><div class="runner" id="r${i}">${horse(t.color)}</div><div class="meter" id="m${i}"></div></div>`).join('');
+    $('teams').innerHTML=teams.map((t,i)=>`<div class="trow"><div class="no" style="width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:${t.color};font-weight:700;flex:none">${i+1}</div><input type="text" data-i="${i}" value="${esc(t.name)}" maxlength="12"><input type="range" data-s="${i}" min="0.5" max="2" step="0.1" value="${t.sens}"></div>`).join('');
+    place();status();
+  }
+  $('teams').addEventListener('input',e=>{const i=e.target.dataset.i,s=e.target.dataset.s;
+    if(i!==undefined){teams[i].name=e.target.value||`${+i+1}팀`;$('nm'+i).textContent=teams[i].name;broadcastTeams();}
+    if(s!==undefined)teams[s].sens=+e.target.value;});
+  $('cnt').onchange=e=>{mk(+e.target.value);broadcastTeams();};
+  function place(){const tr=$('track');if(!tr)return;const W=tr.clientWidth;
+    teams.forEach((t,i)=>{const r=$('r'+i);if(!r)return;const rw=r.clientWidth;const x=t.pos*(W*0.96-rw-10)+Math.min(W*0.3,160)*(1-t.pos);
+      r.style.transform=`translateX(${x}px)`;});}
+  function status(){teams.forEach((t,i)=>{const el=$('st'+i);if(!el)return;
+    const on=t.conn&&t.conn.open;el.textContent=(i===0&&localOn)?'이 기기 마이크':on?'📱 연결됨':'접속 대기';});}
+  new ResizeObserver(place).observe($('track'));
+
+  // network
+  const code=Math.random().toString(36).slice(2,6);
+  const joinUrl=location.href.split('#')[0]+'#join-'+code;
+  $('code').textContent=code.toUpperCase();$('url').textContent=joinUrl;
+  try{new QRCode($('qr'),{text:joinUrl,width:200,height:200,correctLevel:QRCode.CorrectLevel.M});}catch(e){$('qr').textContent='QR 라이브러리 로딩 실패';}
+  if(location.protocol==='file:')$('netmsg').textContent='⚠ 파일로 열면 폰이 접속할 수 없어요. https 주소에 올려서 여세요.';
+  let peer;
+  try{
+    peer=new Peer(PREFIX+code);
+    peer.on('open',()=>{if(location.protocol!=='file:')$('netmsg').textContent='✅ 방 열림 — 폰으로 QR을 찍으세요';});
+    peer.on('error',e=>{$('netmsg').textContent='연결 오류: '+e.type+' (새로고침 해보세요)';});
+    peer.on('connection',c=>{
+      c.on('open',()=>c.send({t:'teams',list:teamList()}));
+      c.on('data',d=>{
+        if(d.t==='claim'){const i=d.i|0;if(!teams[i])return;
+          if(teams[i].conn&&teams[i].conn!==c&&teams[i].conn.open){try{teams[i].conn.send({t:'kicked'})}catch(e){} }
+          teams.forEach(t=>{if(t.conn===c)t.conn=null;});
+          teams[i].conn=c;c.team=i;c.send({t:'ok',i,name:teams[i].name,color:teams[i].color,phase});status();broadcastTeams();}
+        if(d.t==='lv'&&c.team!==undefined&&teams[c.team]&&teams[c.team].conn===c){teams[c.team].lv=+d.v||0;teams[c.team].seen=performance.now();}
+      });
+      c.on('close',()=>{teams.forEach(t=>{if(t.conn===c){t.conn=null;t.lv=0;}});status();broadcastTeams();});
+    });
+  }catch(e){$('netmsg').textContent='PeerJS 로딩 실패 — 인터넷 연결을 확인하세요';}
+  const teamList=()=>teams.map(t=>({name:t.name,color:t.color,taken:!!(t.conn&&t.conn.open)}));
+  const conns=()=>teams.map(t=>t.conn).filter(c=>c&&c.open);
+  function broadcastTeams(){if(!peer)return;Object.values(peer.connections||{}).flat().forEach(c=>{if(c.open)try{c.send({t:'teams',list:teamList()})}catch(e){}});}
+  const send=m=>conns().forEach(c=>{try{c.send(m)}catch(e){}});
+
+  // local test inputs
+  addEventListener('keydown',e=>{if(/^[0-9]$/.test(e.key))keys.add(e.key==='0'?9:+e.key-1);});
+  addEventListener('keyup',e=>{if(/^[0-9]$/.test(e.key))keys.delete(e.key==='0'?9:+e.key-1);});
+  $('localMic').onclick=async()=>{try{await openMic(v=>{localLv=v;});localOn=true;$('localMic').textContent='1번 말 = 이 기기 마이크';$('localMic').disabled=true;status();}catch(e){$('localMic').textContent='마이크 권한 실패';}};
+
+  // race
+  $('len').onchange=e=>raceSec=+e.target.value;
+  $('start').onclick=()=>{
+    teams.forEach(t=>{t.pos=0;t.fin=0;});finishOrder=[];place();phase='count';send({t:'phase',phase:'count'});
+    $('start').disabled=true;$('cnt').disabled=true;let n=3;const ov=$('ov');ov.classList.remove('hide');
+    const tick=()=>{if(n>0){ov.innerHTML=`<div class="big">${n}</div>`;n--;setTimeout(tick,900);}
+      else{ov.innerHTML='<div class="big">GO!</div>';phase='race';startAt=performance.now();send({t:'phase',phase:'race'});setTimeout(()=>{if(phase==='race')ov.classList.add('hide')},700);}};tick();
+  };
+  $('reset').onclick=()=>{phase='lobby';teams.forEach(t=>{t.pos=0;t.fin=0;});place();$('ov').classList.add('hide');$('start').disabled=false;$('cnt').disabled=false;send({t:'phase',phase:'lobby'});};
+
+  let last=performance.now();
+  (function loop(now){
+    const dt=Math.min(.1,(now-last)/1000);last=now;
+    teams.forEach((t,i)=>{
+      let lv=(now-t.seen<1000)?t.lv:0;
+      if(i===0&&localOn)lv=Math.max(lv,localLv);
+      if(keys.has(i))lv=1;
+      const m=$('m'+i);if(m)m.style.width=(lv*100)+'%';
+      const r=$('r'+i);
+      if(phase==='race'&&!t.fin){
+        const v=Math.pow(lv,1.2)*t.sens/raceSec;   // 최대 함성 유지 시 raceSec초에 완주
+        t.pos=Math.min(1,t.pos+v*dt);
+        if(t.pos>=1){t.fin=(now-startAt)/1000;finishOrder.push(i);}
+        if(r){r.classList.toggle('go',lv>0.05);r.style.setProperty('--sp',(0.5-lv*0.35).toFixed(2)+'s');}
+      }else if(r)r.classList.toggle('go',false);
+    });
+    if(phase==='race'){place();
+      if(finishOrder.length>=Math.min(3,teams.length)||finishOrder.length===teams.length)end();}
+    requestAnimationFrame(loop);
+  })(last);
+
+  function end(){
+    phase='done';
+    const rest=teams.map((t,i)=>i).filter(i=>!teams[i].fin).sort((a,b)=>teams[b].pos-teams[a].pos);
+    const order=[...finishOrder,...rest];
+    order.forEach((i,k)=>{const c=teams[i].conn;if(c&&c.open)try{c.send({t:'phase',phase:'done',rank:k+1})}catch(e){}});
+    const ov=$('ov');ov.classList.remove('hide');
+    ov.innerHTML=`<div class="podium"><h2>🏆 결과</h2><ol>${order.map((i,k)=>`<li><b>${k+1}위</b><span class="no" style="width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:#fff;background:${teams[i].color}">${i+1}</span>${esc(teams[i].name)}<span class="t">${teams[i].fin?teams[i].fin.toFixed(2)+'초':Math.round(teams[i].pos*100)+'%'}</span></li>`).join('')}</ol><button id="again" style="width:100%">한 판 더</button></div>`;
+    $('again').onclick=()=>$('reset').click();
+  }
+  mk(10);
+}
+
+/* =================== PLAYER =================== */
+function player(code){
+  $('player').classList.remove('hide');
+  let conn,myTeam=-1,phase='lobby',lv=0;
+  const peer=new Peer();
+  peer.on('open',()=>{
+    conn=peer.connect(PREFIX+code.toLowerCase(),{serialization:'json'});
+    conn.on('open',()=>$('pconn').textContent='팀을 선택하세요');
+    conn.on('data',d=>{
+      if(d.t==='teams'&&myTeam<0){$('pick').innerHTML=d.list.map((t,i)=>`<button data-i="${i}" style="background:${t.color}" ${t.taken?'disabled':''}>${i+1}. ${esc(t.name)}${t.taken?' (사용중)':''}</button>`).join('');}
+      if(d.t==='teams'&&myTeam>=0&&d.list[myTeam]){$('meName').textContent=d.list[myTeam].name;}
+      if(d.t==='ok'){myTeam=d.i;$('pstep1').classList.add('hide');$('pstep2').classList.remove('hide');
+        $('meNo').textContent=d.i+1;$('meNo').style.background=d.color;$('meName').textContent=d.name;setPhase(d.phase);}
+      if(d.t==='phase')setPhase(d.phase,d.rank);
+      if(d.t==='kicked'){myTeam=-1;$('pstep2').classList.add('hide');$('pstep1').classList.remove('hide');$('pconn').textContent='다른 기기가 이 팀을 가져갔어요. 다시 선택하세요';}
+    });
+    conn.on('close',()=>{$('pmsg').textContent='연결이 끊어졌어요. 새로고침 해주세요';$('pconn').textContent='연결이 끊어졌어요. 새로고침 해주세요';});
+  });
+  peer.on('error',e=>{$('pconn').textContent=e.type==='peer-unavailable'?'방을 찾을 수 없어요. 진행 화면이 켜져 있는지 확인하세요':'연결 오류: '+e.type;});
+  $('pick').onclick=e=>{const b=e.target.closest('button');if(b&&conn&&conn.open)conn.send({t:'claim',i:+b.dataset.i});};
+  let micOn=false;
+  function setPhase(p,rank){phase=p;if(!micOn)return;
+    $('pmsg').textContent=p==='count'?'곧 출발! 준비하세요':p==='race'?'📣 소리 질러!!!':p==='done'?`🏁 ${rank}위!`:'대기 중 — 연습해보세요';}
+  $('micBtn').onclick=async()=>{
+    try{
+      await openMic((v,cal)=>{
+        if(cal){$('pmsg').textContent='조용히… 주변 소음 측정 중';return;}
+        lv=v;$('bm').style.setProperty('--lv',v.toFixed(2));$('bmv').textContent=Math.round(v*100);
+        if(conn&&conn.open)conn.send({t:'lv',v:+v.toFixed(3)});
+      });
+      micOn=true;$('micBtn').classList.add('hide');setTimeout(()=>setPhase(phase),1600);
+      try{await navigator.wakeLock?.request('screen');}catch(e){}
+    }catch(e){$('pmsg').textContent='마이크 권한이 필요해요. 브라우저 설정에서 허용해주세요';}
+  };
+}
+}
+</script>
+</body>
+</html>
